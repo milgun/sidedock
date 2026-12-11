@@ -2,7 +2,7 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import Link from "next/link";
 import type { ProductWithMaker } from "@/types";
 import LaunchesClient from "@/components/launches/LaunchesClient";
-import { getLaunchesFirstPage } from "@/lib/public-data";
+import { getLaunchesFirstPage, getActivePartneredProductIds } from "@/lib/public-data";
 
 export const metadata = {
   title: "최근 출시·업데이트 — AI 툴·SaaS·사이드 프로젝트",
@@ -27,16 +27,18 @@ export default async function LaunchesPage(props: {
 
   const user = await getUser();
 
-  const [{ products: rawProducts, nowMs }, { data: upvotes }] = await Promise.all([
+  const [{ products: rawProducts, nowMs }, { data: upvotes }, partnerIds] = await Promise.all([
     getLaunchesFirstPage(period, sort, PAGE_SIZE),
     user
       ? (await createClient()).from("upvotes").select("product_id").eq("user_id", user.id)
       : Promise.resolve({ data: [] as { product_id: string }[] }),
+    getActivePartneredProductIds(),
   ]);
 
   const upvotedIds = new Set<string>(
     (upvotes ?? []).map((u: { product_id: string }) => u.product_id),
   );
+  const partnerSet = new Set<string>(partnerIds);
 
   type RawProduct = Record<string, unknown>;
   const initialProducts = (rawProducts ?? []).map(
@@ -44,6 +46,7 @@ export default async function LaunchesPage(props: {
       ({
         ...p,
         has_upvoted: upvotedIds.has((p as RawProduct).id as string),
+        is_partner: partnerSet.has((p as RawProduct).id as string),
       }) as unknown as ProductWithMaker,
   );
 

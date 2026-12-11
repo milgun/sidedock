@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ProductWithMaker } from "@/types";
 import ProductCard, { CATEGORY_LABELS } from "@/components/product/ProductCard";
 import ExpandableProductList from "@/components/home/ExpandableProductList";
+import { getActivePartneredProductIds } from "@/lib/public-data";
 
 export const metadata = {
   title: "제품 둘러보기 — AI 툴·SaaS·사이드 프로젝트 디렉터리",
@@ -65,8 +66,13 @@ export default async function ProductsPage(props: {
   }
 
   type RawProduct = Record<string, unknown>;
+  const partnerSet = new Set<string>(await getActivePartneredProductIds());
   const products = (rawProducts ?? []).map(
-    (p) => ({ ...p, has_upvoted: upvotedIds.has((p as RawProduct).id as string) } as unknown as ProductWithMaker)
+    (p) => ({
+      ...p,
+      has_upvoted: upvotedIds.has((p as RawProduct).id as string),
+      is_partner: partnerSet.has((p as RawProduct).id as string),
+    } as unknown as ProductWithMaker)
   );
 
   const userId = user?.id ?? null;

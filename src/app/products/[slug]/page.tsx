@@ -10,6 +10,8 @@ import StackButton from "@/components/product/StackButton";
 import ShareButton from "@/components/product/ShareButton";
 import ProductTabs from "@/components/product/ProductTabs";
 import ClaimButton from "@/components/product/ClaimButton";
+import PartnerNotice from "@/components/product/PartnerNotice";
+import { isPartnershipActive, toExternalUrl } from "@/lib/partnership";
 import BrandIcon, { BRAND_LABELS } from "@/components/product/BrandIcon";
 import { CATEGORY_LABELS, CATEGORY_COLORS } from "@/components/product/ProductCard";
 
@@ -31,11 +33,6 @@ const APP_CATEGORY_MAP: Record<string, string> = {
   "health": "HealthApplication",
   "social": "SocialNetworkingApplication",
 };
-
-function toExternalUrl(value: string): string {
-  const trimmed = value.trim();
-  return /^[a-z][a-z\d+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
-}
 
 export async function generateMetadata(
   props: { params: Promise<{ slug: string }> }
@@ -197,6 +194,14 @@ export default async function ProductDetailPage(props: {
 
   const productSource = product.source as string;
   const isProductOwner = earlyUser?.id === (product.maker_id as string);
+
+  const { data: partnershipRow } = await supabase
+    .from("product_partnerships")
+    .select("*")
+    .eq("product_id", product.id as string)
+    .maybeSingle();
+  const activePartnership =
+    partnershipRow && isPartnershipActive(partnershipRow) ? partnershipRow : null;
 
   const user = earlyUser;
 
@@ -454,7 +459,11 @@ export default async function ProductDetailPage(props: {
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {product.url && (
               <a
-                href={toExternalUrl(product.url as string)}
+                href={
+                  activePartnership
+                    ? `/go/${encodeURIComponent((product.slug ?? product.id) as string)}`
+                    : toExternalUrl(product.url as string)
+                }
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-xl bg-navy-900 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-800"
@@ -480,6 +489,8 @@ export default async function ProductDetailPage(props: {
           </div>
         </div>
       </div>
+
+      {activePartnership && <PartnerNotice partnership={activePartnership} />}
 
       {/* 헌터가 소유 중인 제품 소유권 클레임 */}
       {isClaimable && !isProductOwner && (

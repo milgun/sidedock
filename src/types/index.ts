@@ -172,6 +172,7 @@ export interface ProductWithMaker extends Product {
   maker: Profile;
   has_upvoted?: boolean;
   has_saved?: boolean;
+  is_partner?: boolean;
 }
 
 // 상세 페이지용 (링크·팀·shoutouts 포함)
@@ -263,4 +264,24 @@ export interface HomePromotion {
   is_enabled: boolean;
   created_at: string;
   updated_at: string;
+}
+
+export interface ProductPartnership {
+  id: string;
+  product_id: string;
+  partner_name: string;
+  referral_code: string | null;
+  benefit_text: string | null;
+  destination_url: string | null;
+  starts_at: string;
+  ends_at: string;
+  is_enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminProductPartnership extends ProductPartnership {
+  product: { id: string; name: string; slug: string | null } | null;
+  clicks_total: number;
+  clicks_30d: number;
 }

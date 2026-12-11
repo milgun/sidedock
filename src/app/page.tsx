@@ -8,18 +8,19 @@ import PromotionBanner from "@/components/home/PromotionBanner";
 import { pickActivePromotion } from "@/lib/promotions";
 import DevlogHomeList from "@/components/home/DevlogHomeList";
 import type { DevlogPostWithAuthor } from "@/types";
-import { CATEGORY_COLORS, CATEGORY_LABELS } from "@/components/product/ProductCard";
-import { getHomeData } from "@/lib/public-data";
+import { CATEGORY_COLORS, CATEGORY_LABELS, PartnerBadge } from "@/components/product/ProductCard";
+import { getHomeData, getActivePartneredProductIds } from "@/lib/public-data";
 import { getDiscoveryIntro } from "@/lib/discovery-copy";
 
 export default async function HomePage() {
   const user = await getUser();
 
-  const [home, { data: upvotes }] = await Promise.all([
+  const [home, { data: upvotes }, partnerIds] = await Promise.all([
     getHomeData(),
     user
       ? (await createClient()).from("upvotes").select("product_id").eq("user_id", user.id)
       : Promise.resolve({ data: [] as { product_id: string }[] }),
+    getActivePartneredProductIds(),
   ]);
   const {
     curated: rawCurated,
@@ -39,9 +40,14 @@ export default async function HomePage() {
     (upvotes ?? []).map((u: { product_id: string }) => u.product_id),
   );
 
+  const partnerSet = new Set<string>(partnerIds);
   type RawProduct = Record<string, unknown>;
   const enrich = (p: RawProduct): ProductWithMaker =>
-    ({ ...p, has_upvoted: upvotedIds.has(p.id as string) }) as unknown as ProductWithMaker;
+    ({
+      ...p,
+      has_upvoted: upvotedIds.has(p.id as string),
+      is_partner: partnerSet.has(p.id as string),
+    }) as unknown as ProductWithMaker;
 
   const curatedProducts = (rawCurated ?? []).map(enrich);
   const newLaunches = (rawNew ?? []).map(enrich);
@@ -191,7 +197,10 @@ function TodayDiscovery({ product, curiosityText }: { product: ProductWithMaker;
             )}
           </div>
           <div className="min-w-0">
-            <h3 className="truncate font-bold text-slate-900 transition group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400">{product.name}</h3>
+            <h3 className="truncate font-bold text-slate-900 transition group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400">
+              {product.name}
+              {product.is_partner && <PartnerBadge />}
+            </h3>
             <p className="mt-0.5 line-clamp-2 text-sm leading-5 text-slate-500 dark:text-slate-400">{product.tagline}</p>
           </div>
         </div>
@@ -211,6 +220,11 @@ function TodayDiscovery({ product, curiosityText }: { product: ProductWithMaker;
           제품 자세히 보기 →
         </span>
       </Link>
+      {product.is_partner && (
+        <p className="mt-3 text-[11px] leading-4 text-slate-400 dark:text-slate-500">
+          이 링크를 통해 가입·결제가 이루어지면 Sidedock은 제휴사로부터 수수료를 받습니다.
+        </p>
+      )}
     </section>
   );
 }

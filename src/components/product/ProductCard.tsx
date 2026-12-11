@@ -104,6 +104,7 @@ function GridCard({
       <div className="min-w-0 flex-1">
         <p className="font-semibold leading-tight text-slate-900 group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-blue-400">
           {product.name}
+          {product.is_partner && <PartnerBadge />}
         </p>
         <p className="mt-0.5 line-clamp-1 text-xs text-slate-400">
           {product.tagline}
@@ -135,6 +136,15 @@ function GridCard({
         </div>
       </div>
     </div>
+  );
+}
+
+// ── Partner Badge ─────────────────────────────────────────────────────────────
+export function PartnerBadge() {
+  return (
+    <span className="ml-1.5 inline-flex rounded-full bg-emerald-50 px-1.5 py-0.5 align-middle text-[10px] font-bold leading-none text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+      제휴
+    </span>
   );
 }
 
@@ -222,6 +232,7 @@ function ListCard({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-semibold text-slate-900 dark:text-slate-100">{product.name}</span>
+          {product.is_partner && <PartnerBadge />}
           <span className="hidden text-slate-300 sm:inline dark:text-slate-600">—</span>
           <span className="hidden truncate text-sm text-slate-500 sm:block dark:text-slate-400">
             {product.tagline}

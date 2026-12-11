@@ -229,6 +229,23 @@ export const getHotProducts = unstable_cache(
   cacheOptions,
 );
 
+// 지금 노출 기간 안에 있는 제휴 제품 ID. 기간 종료는 캐시 TTL(60초) 이후 반영된다.
+export const getActivePartneredProductIds = unstable_cache(
+  async () => {
+    const supabase = createPublicClient();
+    const nowIso = new Date().toISOString();
+    const { data } = await supabase
+      .from("product_partnerships")
+      .select("product_id")
+      .eq("is_enabled", true)
+      .lte("starts_at", nowIso)
+      .gt("ends_at", nowIso);
+    return (data ?? []).map((row) => row.product_id as string);
+  },
+  ["active-partnered-product-ids-v1"],
+  cacheOptions,
+);
+
 export const getDevlogFirstPage = unstable_cache(
   async (pageSize: number) => {
     const supabase = createPublicClient();
