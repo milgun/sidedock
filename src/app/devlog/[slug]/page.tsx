@@ -1,4 +1,4 @@
-﻿import { createClient } from "@/lib/supabase/server";
+﻿import { createClient, getUser } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -100,7 +100,7 @@ export default async function DevlogDetailPage(props: {
         .maybeSingle()
     : { data: null };
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
 
   const [{ data: folderPosts }, { data: authorPosts }] = await Promise.all([
     rawPost.folder_id

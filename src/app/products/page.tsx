@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import Link from "next/link";
 import type { ProductWithMaker } from "@/types";
 import ProductCard, { CATEGORY_LABELS } from "@/components/product/ProductCard";
@@ -32,9 +32,7 @@ export default async function ProductsPage(props: {
 }) {
   const { category, sort = "top", q } = await props.searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
 
   // Build query
   let query = supabase.from("products").select("*, maker:profiles(*)");

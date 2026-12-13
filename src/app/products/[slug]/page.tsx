@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { getProductMetadata, getPublicProductBundle } from "@/lib/public-data";
 import Image from "next/image";
 import Link from "next/link";
@@ -88,9 +88,7 @@ export default async function ProductDetailPage(props: {
   const slug = decodeURIComponent(rawSlug);
   const supabase = await createClient();
 
-  const {
-    data: { user: earlyUser },
-  } = await supabase.auth.getUser();
+  const earlyUser = await getUser();
 
   // slug 먼저 조회, 없으면 UUID 폴백
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
@@ -157,16 +155,12 @@ export default async function ProductDetailPage(props: {
       notFound();
     }
 
-    const [c, l, t, s, r, re, u] = await Promise.all([
+    const [c, l, t, s, r, u] = await Promise.all([
       supabase.from("comments").select("*, profile:profiles(*)").eq("product_id", product.id).order("created_at", { ascending: true }),
       supabase.from("product_links").select("*").eq("product_id", product.id).order("sort_order"),
       supabase.from("product_team_members").select("*, profile:profiles(id, username, display_name, avatar_url)").eq("product_id", product.id),
       supabase.from("product_shoutouts").select("*").eq("product_id", product.id).order("sort_order"),
       supabase.from("reviews").select("*, profile:profiles(id, username, display_name, avatar_url)").eq("product_id", product.id).order("created_at", { ascending: false }),
-      supabase.from("comment_reactions").select("*").in(
-        "comment_id",
-        ((await supabase.from("comments").select("id").eq("product_id", product.id)).data ?? []).map((c: { id: string }) => c.id)
-      ),
       supabase.from("devlog_posts").select("id, slug, title, content, created_at").eq("product_id", product.id).eq("visibility", "public").order("created_at", { ascending: false }).limit(100),
     ]);
     rawComments = c.data;
@@ -174,7 +168,10 @@ export default async function ProductDetailPage(props: {
     rawTeam = t.data;
     rawShoutouts = s.data;
     rawReviews = r.data;
-    rawReactions = re.data;
+    const commentIds = (c.data ?? []).map((row: { id: string }) => row.id);
+    rawReactions = commentIds.length
+      ? (await supabase.from("comment_reactions").select("*").in("comment_id", commentIds)).data
+      : [];
     rawUpdates = u.data;
 
     // 메이커가 출시한 다른 제품 — Launches 제품에만 표시 (curated 제외)

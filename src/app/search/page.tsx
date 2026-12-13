@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import HighlightText from "@/components/layout/HighlightText";
 import SearchForm from "@/components/layout/SearchForm";
 import SearchSortSelector from "@/components/layout/SearchSortSelector";
@@ -99,16 +99,16 @@ export default async function SearchPage({
       .eq("visibility", "public");
     if (devlogFilter) devlogsQuery = devlogsQuery.or(devlogFilter);
 
-    const [productsRes, devlogsRes, userRes] = await Promise.all([
+    const [productsRes, devlogsRes, user] = await Promise.all([
       productsQuery.order("created_at", { ascending: false }).limit(SEARCH_RESULT_LIMIT),
       devlogsQuery.order("created_at", { ascending: false }).limit(SEARCH_RESULT_LIMIT),
-      supabase.auth.getUser(),
+      getUser(),
     ]);
 
     if (productsRes.error) console.error("Product search failed:", productsRes.error);
     if (devlogsRes.error) console.error("Devlog search failed:", devlogsRes.error);
 
-    userId = userRes.data.user?.id ?? null;
+    userId = user?.id ?? null;
 
     products = ((productsRes.data ?? []) as Array<Record<string, unknown>>)
       .filter((item) => matchesSearchQuery(item, "products", query)) as typeof products;
