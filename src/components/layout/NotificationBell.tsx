@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
+import { getBadge } from "@/lib/badges";
 import type { User } from "@supabase/supabase-js";
 
 type Notification = {
@@ -98,6 +99,13 @@ function notificationInfo(n: Notification): {
         text: `${p.actor_username ?? "누군가"} 님이 '${p.devlog_title ?? "Dev Log"}'에 댓글을 달았습니다`,
         href: p.devlog_slug ? `/devlog/${p.devlog_slug}` : undefined,
       };
+    case "badge_earned": {
+      const badge = getBadge(p.badge_key);
+      return {
+        icon: badge?.icon ?? "🏅",
+        text: `'${badge?.label ?? "새 뱃지"}' 뱃지를 획득했습니다`,
+      };
+    }
     default:
       return { icon: "🔔", text: "새 알림이 있습니다" };
   }

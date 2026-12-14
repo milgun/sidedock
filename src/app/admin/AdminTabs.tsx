@@ -11,6 +11,7 @@ const tabs = [
   { href: "/admin/promotions", label: "홍보" },
   { href: "/admin/partners", label: "제휴" },
   { href: "/admin/claims", label: "소유권 요청" },
+  { href: "/admin/activity", label: "활동 점수" },
 ];
 
 export default function AdminTabs({ pendingCount, claimCount }: { pendingCount: number; claimCount: number }) {

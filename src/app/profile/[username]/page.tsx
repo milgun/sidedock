@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import ProfileTabsClient from "@/components/profile/ProfileTabsClient";
 import BrandIcon from "@/components/product/BrandIcon";
+import ProfileBadges from "@/components/profile/ProfileBadges";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://sidedock.io";
 
@@ -89,6 +90,12 @@ export default async function ProfilePage(props: {
     .eq("maker_id", profile.id)
     .eq("status", "published");
 
+  const { data: badgeRows } = await supabase
+    .from("user_badges")
+    .select("badge_key")
+    .eq("user_id", profile.id)
+    .order("earned_at", { ascending: true });
+
   const displayName = (profile.display_name as string | null) ?? username;
   const sameAs = [profile.website_url, profile.twitter_url].filter(Boolean) as string[];
   const personJsonLd = {
@@ -140,6 +147,7 @@ export default async function ProfilePage(props: {
           {profile.bio && (
             <p className="mt-2 text-slate-600 dark:text-slate-300">{profile.bio as string}</p>
           )}
+          <ProfileBadges badgeKeys={(badgeRows ?? []).map((b) => b.badge_key as string)} />
           <div className="mt-3 flex flex-wrap justify-center gap-4 sm:justify-start">
             {profile.website_url && (
               <a

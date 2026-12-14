@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { getBadge } from "@/lib/badges";
 
 type Notification = {
   id: string;
@@ -113,6 +114,14 @@ function notificationInfo(n: Notification): {
           : p.comment_preview,
         href: p.devlog_slug ? `/devlog/${p.devlog_slug}` : undefined,
       };
+    case "badge_earned": {
+      const badge = getBadge(p.badge_key);
+      return {
+        icon: badge?.icon ?? "🏅",
+        title: `'${badge?.label ?? "새 뱃지"}' 뱃지를 획득했습니다!`,
+        body: badge?.description,
+      };
+    }
     default:
       return { icon: "🔔", title: "새 알림이 있습니다" };
   }

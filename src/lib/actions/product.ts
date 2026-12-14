@@ -410,7 +410,7 @@ export async function setDiscoveryPick(
 
   const { data: product, error: productError } = await supabase
     .from("products")
-    .select("source, status")
+    .select("source, status, maker_id")
     .eq("id", productId)
     .single();
 
@@ -433,6 +433,15 @@ export async function setDiscoveryPick(
     .eq("id", productId);
 
   if (selectError) return { error: selectError.message };
+
+  // 선정 축하 뱃지 (이미 보유 중이면 DB에서 무시되고, 알림도 다시 가지 않음)
+  if (product.maker_id) {
+    const { error: badgeError } = await supabase.rpc("admin_grant_badge", {
+      p_user: product.maker_id,
+      p_badge: "discovery_pick",
+    });
+    if (badgeError) console.error("Failed to grant discovery_pick badge:", badgeError);
+  }
 
   revalidatePath("/");
   revalidatePath("/admin/moderation");
