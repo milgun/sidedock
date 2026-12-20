@@ -82,7 +82,6 @@ export default function DevlogDetailClient({
   const [count, setCount] = useState(likeCount);
   const [comments, setComments] = useState(initialComments);
   const [commentText, setCommentText] = useState("");
-  const [replyingTo, setReplyingTo] = useState<(DevlogComment & { author: Profile }) | null>(null);
   const [commentError, setCommentError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [isDeleting, startDeleteTransition] = useTransition();
@@ -113,12 +112,10 @@ export default function DevlogDetailClient({
     const fd = new FormData();
     fd.append("post_id", postId);
     fd.append("content", commentText);
-    if (replyingTo) fd.append("parent_id", replyingTo.id);
     const res = await createDevlogComment(fd);
     if (res.error) { setCommentError(res.error); return; }
     if (res.comment) setComments((prev) => [...prev, res.comment as DevlogComment & { author: Profile }]);
     setCommentText("");
-    setReplyingTo(null);
     formRef.current?.reset();
   };
 
@@ -267,17 +264,11 @@ export default function DevlogDetailClient({
         {/* Comment form */}
         {userId ? (
           <form ref={formRef} onSubmit={handleComment} className="mb-6">
-            {replyingTo && (
-              <div className="mb-2 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:bg-navy-800 dark:text-slate-300">
-                <span>@{replyingTo.author?.username}님에게 답글 작성 중</span>
-                <button type="button" onClick={() => setReplyingTo(null)} className="font-medium text-blue-600">취소</button>
-              </div>
-            )}
             <textarea
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
               rows={3}
-              placeholder={replyingTo ? "답글을 작성하세요..." : "댓글을 작성하세요..."}
+              placeholder="댓글을 작성하세요..."
               className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:bg-navy-800 dark:border-navy-700 dark:text-slate-100 dark:placeholder-slate-500"
             />
             {commentError && (
@@ -289,7 +280,7 @@ export default function DevlogDetailClient({
                 disabled={!commentText.trim()}
                 className="rounded-xl bg-navy-900 px-5 py-2 text-sm font-semibold text-white transition hover:bg-navy-800 disabled:opacity-40 dark:bg-blue-600 dark:hover:bg-blue-700"
               >
-                {replyingTo ? "답글 등록" : "댓글 등록"}
+                댓글 등록
               </button>
             </div>
           </form>
@@ -308,13 +299,12 @@ export default function DevlogDetailClient({
                 comment={comment}
                 postId={postId}
                 userId={userId}
-                onReply={setReplyingTo}
+                onReplyCreated={(reply) => setComments((prev) => [...prev, reply])}
                 onDeleted={(commentId) => {
                   setComments((prev) => {
                     const idsToRemove = collectWithDescendants(prev, commentId);
                     return prev.filter((c) => !idsToRemove.has(c.id));
                   });
-                  setReplyingTo((current) => (current?.id === commentId ? null : current));
                 }}
               />
             ))}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  createDevlogComment,
   deleteDevlogComment,
   toggleDevlogCommentReaction,
   updateDevlogComment,
@@ -37,20 +38,23 @@ export default function DevlogCommentItem({
   postId,
   userId,
   depth = 0,
-  onReply,
+  onReplyCreated,
   onDeleted,
 }: {
   comment: DevlogComment & { author: Profile };
   postId: string;
   userId: string | null;
   depth?: number;
-  onReply: (comment: DevlogComment & { author: Profile }) => void;
+  onReplyCreated: (comment: DevlogComment & { author: Profile }) => void;
   onDeleted: (commentId: string) => void;
 }) {
   const [showMenu, setShowMenu] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [content, setContent] = useState(comment.content);
   const [reactions, setReactions] = useState(comment.reactions ?? []);
+  const [showReplyForm, setShowReplyForm] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const [replyError, setReplyError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const menuRef = useRef<HTMLDivElement>(null);
   const isOwn = userId === comment.author_id;
@@ -73,6 +77,23 @@ export default function DevlogCommentItem({
     startTransition(async () => {
       const result = await updateDevlogComment(comment.id, postId, content);
       if (!result.error) setIsEditing(false);
+    });
+  };
+
+  const submitReply = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!replyText.trim()) return;
+    setReplyError(null);
+    startTransition(async () => {
+      const fd = new FormData();
+      fd.append("post_id", postId);
+      fd.append("content", replyText);
+      fd.append("parent_id", comment.id);
+      const result = await createDevlogComment(fd);
+      if (result.error) { setReplyError(result.error); return; }
+      if (result.comment) onReplyCreated(result.comment as DevlogComment & { author: Profile });
+      setReplyText("");
+      setShowReplyForm(false);
     });
   };
 
@@ -136,9 +157,25 @@ export default function DevlogCommentItem({
         <div className="relative mt-2 flex flex-wrap items-center gap-1.5" style={{ minHeight: 28 }}>
           {grouped.map(({ emoji, label, count, reacted, color, bg }) => <button key={emoji} type="button" disabled={!userId || isPending} onClick={() => react(emoji)} title={label} className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold shadow-sm transition hover:scale-105 ${reacted ? `${bg} ${color} border-transparent ring-2 ring-blue-300` : "border-slate-200 bg-white text-slate-500 dark:border-navy-700 dark:bg-navy-900 dark:text-slate-400"}`}><span>{emoji}</span><span>{count}</span></button>)}
           {userId && <ReactionPicker onSelect={react} disabled={isPending} />}
-          {depth < 2 && <button type="button" onClick={() => onReply(comment)} className="ml-1 text-xs font-medium text-slate-400 hover:text-blue-600">답글</button>}
+          {depth < 2 && userId && <button type="button" onClick={() => setShowReplyForm((value) => !value)} className="ml-1 text-xs font-medium text-slate-400 hover:text-blue-600">{showReplyForm ? "취소" : "답글"}</button>}
         </div>
-        {comment.replies?.map((reply) => <div key={reply.id} className="mt-4"><DevlogCommentItem comment={reply as DevlogComment & { author: Profile }} postId={postId} userId={userId} depth={depth + 1} onReply={onReply} onDeleted={onDeleted} /></div>)}
+        {showReplyForm && (
+          <form onSubmit={submitReply} className="mt-3">
+            <textarea
+              value={replyText}
+              onChange={(event) => setReplyText(event.target.value)}
+              rows={3}
+              autoFocus
+              placeholder="답글을 작성하세요..."
+              className="w-full resize-none rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-400 dark:border-navy-700 dark:bg-navy-800 dark:text-slate-100 dark:placeholder-slate-500"
+            />
+            {replyError && <p role="alert" className="mt-1 text-xs text-red-500">{replyError}</p>}
+            <div className="mt-2 flex justify-end">
+              <button type="submit" disabled={isPending || !replyText.trim()} className="rounded-lg bg-navy-900 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-navy-800 disabled:opacity-40 dark:bg-blue-600 dark:hover:bg-blue-700">답글 등록</button>
+            </div>
+          </form>
+        )}
+        {comment.replies?.map((reply) => <div key={reply.id} className="mt-4"><DevlogCommentItem comment={reply as DevlogComment & { author: Profile }} postId={postId} userId={userId} depth={depth + 1} onReplyCreated={onReplyCreated} onDeleted={onDeleted} /></div>)}
       </div>
     </div>
   );
