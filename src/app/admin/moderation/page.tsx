@@ -19,11 +19,14 @@ export default async function ModerationPage() {
 
   if (!profile?.is_admin) redirect("/");
 
-  const { data: pending } = await supabase
+  const { data: pending, error } = await supabase
     .from("products")
-    .select("id, slug, name, tagline, description, url, thumbnail_url, category, categories, created_at, maker:profiles(id, username, display_name, avatar_url)")
+    .select("id, slug, name, tagline, description, url, thumbnail_url, category, categories, created_at, review_requested_at, maker:profiles(id, username, display_name, avatar_url)")
     .eq("status", "pending_review")
-    .order("created_at", { ascending: true });
+    .order("review_requested_at", { ascending: true })
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
+  if (error) throw new Error(`Failed to load moderation queue: ${error.message}`);
 
   const products = (pending ?? []) as unknown as Parameters<typeof ModerationClient>[0]["products"];
   return (

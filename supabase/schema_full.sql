@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS public.products (
   source           text NOT NULL DEFAULT 'launch' CHECK (source IN ('curated', 'launch')),
   status           product_status NOT NULL DEFAULT 'draft',  -- v4
   rejection_reason text,                                     -- v4
+  review_requested_at timestamptz,
   slug             text,                                     -- v8
   launched_at      timestamptz DEFAULT now() NOT NULL,
   last_bumped_at   timestamptz,
@@ -248,6 +249,31 @@ CREATE TABLE IF NOT EXISTS public.notifications (
 CREATE INDEX IF NOT EXISTS notifications_user_id_idx    ON public.notifications(user_id);
 CREATE INDEX IF NOT EXISTS notifications_created_at_idx ON public.notifications(created_at DESC);
 CREATE INDEX IF NOT EXISTS notifications_unread_idx     ON public.notifications(user_id, created_at DESC) WHERE read_at IS NULL;
+
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS review_requested_at timestamptz;
+UPDATE public.products AS p
+SET review_requested_at = COALESCE(
+  (SELECT max(n.created_at) FROM public.notifications AS n
+   WHERE n.type = 'product_submitted' AND n.payload->>'product_id' = p.id::text),
+  p.created_at
+)
+WHERE p.status = 'pending_review' AND p.review_requested_at IS NULL;
+
+CREATE OR REPLACE FUNCTION public.set_product_review_requested_at()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.status = 'pending_review' THEN
+    NEW.review_requested_at := clock_timestamp();
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS products_review_requested_at ON public.products;
+CREATE TRIGGER products_review_requested_at
+  BEFORE INSERT OR UPDATE OF status ON public.products
+  FOR EACH ROW EXECUTE FUNCTION public.set_product_review_requested_at();
+CREATE INDEX IF NOT EXISTS products_review_queue_idx
+  ON public.products(review_requested_at, created_at, id) WHERE status = 'pending_review';
 
 -- ── 9. devlog_posts ───────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.devlog_folders (

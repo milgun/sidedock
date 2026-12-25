@@ -16,16 +16,32 @@ export type DiscoveryProduct = {
   maker: { id: string; username: string; display_name: string | null; avatar_url: string | null } | null;
 };
 
-export default function DiscoveryClient({ products: initialProducts, scope }: { products: DiscoveryProduct[]; scope: "recent" | "all" }) {
+export default function DiscoveryClient({ products: initialProducts, selectedProduct: initialSelected, scope, search, page, total, pageSize }: {
+  products: DiscoveryProduct[];
+  selectedProduct: DiscoveryProduct | null;
+  scope: "recent" | "all";
+  search: string;
+  page: number;
+  total: number;
+  pageSize: number;
+}) {
   const [products, setProducts] = useState(initialProducts);
+  const [selectedProduct, setSelectedProduct] = useState(initialSelected);
   const [processing, setProcessing] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>(
-    () => Object.fromEntries(initialProducts.map((product) => [product.id, product.curiosity_text ?? ""])),
+    () => Object.fromEntries([...initialProducts, ...(initialSelected ? [initialSelected] : [])].map((product) => [product.id, product.curiosity_text ?? ""])),
   );
   const [copyError, setCopyError] = useState<string | null>(null);
   const [copySaved, setCopySaved] = useState(false);
-  const selectedProduct = products.find((product) => product.is_discovery_pick);
+  const makeUrl = (nextScope: "recent" | "all", nextPage = 1) => {
+    const params = new URLSearchParams();
+    if (nextScope === "all") params.set("scope", "all");
+    if (search) params.set("q", search);
+    if (nextScope === "all" && nextPage > 1) params.set("page", String(nextPage));
+    const query = params.toString();
+    return `/admin/discovery${query ? `?${query}` : ""}`;
+  };
 
   const handlePick = async (id: string) => {
     setProcessing(id);
@@ -39,6 +55,8 @@ export default function DiscoveryClient({ products: initialProducts, scope }: { 
         return;
       }
       setProducts((current) => current.map((product) => ({ ...product, is_discovery_pick: product.id === id })));
+      const selected = products.find((product) => product.id === id);
+      if (selected) setSelectedProduct({ ...selected, is_discovery_pick: true });
     } catch (error) {
       console.error("Failed to select discovery product:", error);
       setErrors((current) => ({ ...current, [id]: "선정하지 못했습니다. 다시 시도해주세요." }));
@@ -104,15 +122,21 @@ export default function DiscoveryClient({ products: initialProducts, scope }: { 
           {copySaved && <p role="status" className="mt-2 text-xs text-green-700 dark:text-green-400">문구를 저장했습니다.</p>}
         </form>
       )}
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <p className="text-sm text-slate-500 dark:text-slate-400">{scope === "recent" ? "최근 20개 Launches를 표시합니다." : `전체 ${products.length}개 Launches를 표시합니다.`}</p>
+      <form action="/admin/discovery" className="mb-4 flex gap-2">
+        {scope === "all" && <input type="hidden" name="scope" value="all" />}
+        <label htmlFor="discovery-search" className="sr-only">제품명 검색</label>
+        <input id="discovery-search" name="q" defaultValue={search} maxLength={100} placeholder="제품명 검색" className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-navy-700 dark:bg-navy-900 dark:text-slate-100" />
+        <button type="submit" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">검색</button>
+      </form>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+        <p className="text-sm text-slate-500 dark:text-slate-400">{scope === "recent" ? "조건에 맞는 최근 20개 Launches를 표시합니다." : `총 ${total}개 Launches`}</p>
         <div className="flex rounded-lg border border-slate-200 p-0.5 dark:border-navy-700">
-          <a href="/admin/discovery" className={`rounded-md px-3 py-1.5 text-xs font-semibold ${scope === "recent" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>최근 20개</a>
-          <a href="/admin/discovery?scope=all" className={`rounded-md px-3 py-1.5 text-xs font-semibold ${scope === "all" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>전체 조회</a>
+          <a href={makeUrl("recent")} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${scope === "recent" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>최근 20개</a>
+          <a href={makeUrl("all")} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${scope === "all" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>전체 조회</a>
         </div>
       </div>
       {products.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm text-slate-400 dark:border-navy-700">공개된 Launches 제품이 없습니다.</div>
+        <div className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm text-slate-400 dark:border-navy-700">{search ? "검색 결과가 없습니다." : "공개된 Launches 제품이 없습니다."}</div>
       ) : (
         <div className="overflow-hidden rounded-xl border border-slate-100 bg-white dark:border-navy-800 dark:bg-navy-900">
           {products.map((product) => (
@@ -126,6 +150,13 @@ export default function DiscoveryClient({ products: initialProducts, scope }: { 
             </div>
           ))}
         </div>
+      )}
+      {scope === "all" && (page > 1 || total > pageSize) && (
+        <nav aria-label="목록 페이지" className="mt-4 flex items-center justify-center gap-4 text-sm">
+          {page > 1 && <a href={makeUrl("all", page - 1)} className="text-blue-600 dark:text-blue-400">이전</a>}
+          <span className="text-slate-500 dark:text-slate-400">{page} / {Math.max(1, Math.ceil(total / pageSize))}</span>
+          {page * pageSize < total && <a href={makeUrl("all", page + 1)} className="text-blue-600 dark:text-blue-400">다음</a>}
+        </nav>
       )}
     </section>
   );

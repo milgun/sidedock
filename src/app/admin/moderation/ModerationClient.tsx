@@ -14,6 +14,7 @@ type PendingProduct = {
   category: string;
   categories: string[];
   created_at: string;
+  review_requested_at: string | null;
   maker: {
     id: string;
     username: string;
@@ -164,7 +165,7 @@ export default function ModerationClient({
                 <span className="ml-1.5 text-xs text-slate-400">@{product.maker.username}</span>
               </div>
               <span className="ml-auto text-xs text-slate-300">
-                제출: {new Date(product.created_at).toLocaleDateString("ko-KR")}
+                심사 요청: {new Date(product.review_requested_at ?? product.created_at).toLocaleString("ko-KR")}
               </span>
             </div>
           )}
