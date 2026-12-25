@@ -1,24 +1,19 @@
 "use client";
 
-import { Great_Vibes } from "next/font/google";
+import { Nanum_Brush_Script, Nanum_Myeongjo } from "next/font/google";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
-const scriptFont = Great_Vibes({ weight: "400", subsets: ["latin"], preload: false });
+const brushFont = Nanum_Brush_Script({ weight: "400", preload: false });
+const serifFont = Nanum_Myeongjo({ weight: "700", preload: false });
 
-const STARTS_AT = Date.parse("2026-12-25T00:00:00+09:00");
-const ENDS_AT = Date.parse("2027-01-01T00:00:00+09:00");
-const STORAGE_KEY = "sidedock_holiday_2026_seen";
-const ARTWORK = "/holiday-christmas.webp";
+const STARTS_AT = Date.parse("2026-12-26T00:00:00+09:00");
+const ENDS_AT = Date.parse("2027-01-08T00:00:00+09:00");
+const STORAGE_KEY = "sidedock_newyear_2027_seen";
+const ARTWORK = "/holiday-newyear-2027.webp";
+const TITLE = "새해 복 많이 받으세요";
 
-const FIREWORK_COLORS = ["#fde047", "#fb7185", "#4ade80", "#60a5fa", "#f0abfc", "#fdba74"];
-const SNOWFLAKES = Array.from({ length: 40 }, (_, i) => ({
-  x: (i * 97) % 400,
-  r: 0.8 + (i % 4) * 0.5,
-  opacity: 0.35 + (i % 3) * 0.2,
-  duration: 8 + (i % 6),
-  delay: -((i * 37) % 80) / 10,
-}));
+const FIREWORK_COLORS = ["#fde047", "#fb7185", "#fbbf24", "#f87171", "#fef3c7", "#fdba74"];
 
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; color: string };
 
@@ -94,49 +89,42 @@ function Fireworks() {
 
 function HolidayCard() {
   return (
-    <div className="@container relative aspect-[2/3] w-[min(100%,27rem,56dvh)] animate-holiday-card overflow-hidden rounded-[1.75rem] bg-navy-950 text-center shadow-[0_30px_80px_-10px_rgba(0,0,0,0.7),0_0_60px_rgba(251,191,36,0.25)]">
+    <div className="@container relative aspect-[2/3] w-[min(100%,27rem,60dvh)] animate-holiday-card overflow-hidden rounded-md bg-[#eee2cb] text-center text-stone-800 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65)]">
       <Image
         src={ARTWORK}
-        alt="눈 내리는 밤, 크리스마스 트리와 따뜻한 불빛이 켜진 눈 덮인 마을"
+        alt="한지에 그린 민화풍 그림. 붉은 해 아래 매화와 소나무 사이에 붉은 어미 양과 새끼 양이 앉아 있다"
         fill
         unoptimized
-        className="object-cover motion-safe:animate-holiday-zoom"
+        loading="eager"
+        className="object-cover"
       />
 
-      <svg viewBox="0 0 400 600" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full motion-reduce:hidden">
-        {SNOWFLAKES.map((flake, i) => (
-          <circle
-            key={i}
-            cx={flake.x}
-            cy="-5"
-            r={flake.r}
-            fill="#fff"
-            opacity={flake.opacity}
-            className="animate-holiday-snow"
-            style={{ animationDuration: `${flake.duration}s`, animationDelay: `${flake.delay}s` }}
-          />
-        ))}
-      </svg>
-
-      <div className="pointer-events-none absolute inset-3 rounded-[1.25rem] border border-amber-200/45" />
-
-      <div className="absolute inset-x-0 top-[8.5%] px-4 [text-shadow:0_2px_12px_rgba(3,7,30,0.8)]">
-        <p className="text-[2.8cqw] font-medium tracking-[0.45em] text-amber-200/90">SEASON&apos;S GREETINGS</p>
-        <p className={`${scriptFont.className} mt-[2cqw] whitespace-nowrap text-[12.8cqw] leading-tight text-amber-50`}>
-          Merry Christmas!
+      <div className="absolute inset-x-0 top-[8.5%] px-4">
+        <p className={`${serifFont.className} text-[3.8cqw] tracking-[0.2em] text-stone-600`}>2027 정미년(丁未年)</p>
+        <p className={`${brushFont.className} mt-[2.5cqw] text-[16cqw] leading-[0.95]`}>
+          새해 복
+          <br />
+          많이 받으세요
         </p>
-        <div className="mx-auto my-[2cqw] flex items-center justify-center gap-2 text-[3cqw] text-amber-300">
-          <span className="h-px w-[14cqw] bg-gradient-to-r from-transparent to-amber-300/80" />
-          ✦
-          <span className="h-px w-[14cqw] bg-gradient-to-l from-transparent to-amber-300/80" />
-        </div>
-        <p className="text-[4cqw] font-medium tracking-wide text-white/90">따뜻하고 행복한 연말 보내세요</p>
+        <p className={`${serifFont.className} mt-[2.5cqw] text-[3.5cqw] leading-relaxed text-stone-700`}>
+          붉은 양의 해,
+          <br />
+          건강과 행복이 가득하시길 바랍니다
+        </p>
+        {/* 낙관(도장) */}
+        <span
+          aria-hidden
+          className={`${serifFont.className} mx-auto mt-[2cqw] flex w-[7cqw] rotate-[-3deg] flex-col rounded-[2px] bg-[#b23a27] py-[1cqw] text-[3.6cqw] leading-[1.15] text-[#f6ead3]`}
+        >
+          <span>丁</span>
+          <span>未</span>
+        </span>
       </div>
 
       <button
         type="button"
         aria-label="닫기"
-        className="absolute right-4 top-4 flex h-6 w-6 items-center justify-center rounded-full text-sm text-white/60 transition hover:bg-white/15 hover:text-white"
+        className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full text-sm text-stone-500 transition hover:bg-stone-800/10 hover:text-stone-800"
       >
         ✕
       </button>
@@ -152,6 +140,7 @@ export default function HolidayGreeting() {
     if (now < STARTS_AT || now >= ENDS_AT) return;
 
     const artwork = new window.Image();
+    let cancelled = false;
     const show = () => {
       // 백그라운드 탭에서는 보지 못한 채 1회가 소진되므로, 화면에 보일 때까지 기다립니다
       if (document.visibilityState !== "visible") return;
@@ -161,8 +150,10 @@ export default function HolidayGreeting() {
       } catch {
         return;
       }
-      // 빈 카드가 보이지 않도록 그림을 다 받은 뒤에 띄웁니다
-      artwork.onload = () => {
+      // 빈 카드나 글꼴이 바뀌는 모습이 보이지 않도록 그림과 제목 글꼴을 다 받은 뒤에 띄웁니다
+      artwork.onload = async () => {
+        await document.fonts.load(`400 1em ${brushFont.style.fontFamily}`, TITLE).catch(() => {});
+        if (cancelled) return;
         try {
           localStorage.setItem(STORAGE_KEY, "1");
         } catch {
@@ -177,7 +168,7 @@ export default function HolidayGreeting() {
     show();
     return () => {
       document.removeEventListener("visibilitychange", show);
-      artwork.onload = null;
+      cancelled = true;
     };
   }, []);
 
@@ -195,12 +186,12 @@ export default function HolidayGreeting() {
   return (
     <div
       role="dialog"
-      aria-label="Merry Christmas"
+      aria-label={TITLE}
       onClick={() => setVisible(false)}
       onAnimationEnd={(event) => {
         if (event.target === event.currentTarget) setVisible(false);
       }}
-      className="fixed inset-0 z-[100] flex animate-holiday-overlay items-center justify-center bg-navy-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex animate-holiday-overlay items-center justify-center bg-stone-950/75 p-4 backdrop-blur-sm"
     >
       <HolidayCard />
       <Fireworks />
