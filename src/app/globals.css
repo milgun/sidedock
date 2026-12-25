@@ -20,9 +20,35 @@
   100% { transform: rotate(0deg);    }
 }
 
+@keyframes holiday-overlay {
+  0%   { opacity: 0; }
+  5%   { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes holiday-card {
+  from { transform: translateY(20px) scale(0.9); }
+  to   { transform: translateY(0)    scale(1);   }
+}
+
+@keyframes holiday-snow {
+  from { transform: translate(0, 0);        }
+  to   { transform: translate(18px, 610px); }
+}
+
+@keyframes holiday-zoom {
+  from { transform: scale(1.08); }
+  to   { transform: scale(1);    }
+}
+
 @theme {
   --animate-rocket-fly: rocket-fly 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
   --animate-bell-ring: bell-ring 0.9s ease-in-out;
+  --animate-holiday-overlay: holiday-overlay 6s ease forwards;
+  --animate-holiday-card: holiday-card 0.5s ease-out;
+  --animate-holiday-snow: holiday-snow 10s linear infinite;
+  --animate-holiday-zoom: holiday-zoom 6s ease-out forwards;
 
   /* Brand — navy/blue gradient identity */
   --color-navy-950: #060d1a;

@@ -4,6 +4,7 @@ import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Link from "next/link";
 import ThemeProvider from "@/components/ThemeProvider";
+import HolidayGreeting from "@/components/HolidayGreeting";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -119,6 +120,7 @@ export default function RootLayout({
               </div>
             </details>
           </footer>
+          <HolidayGreeting />
         </ThemeProvider>
       </body>
     </html>
