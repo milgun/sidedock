@@ -106,7 +106,7 @@ function GridCard({
           {product.name}
           {product.is_partner && <PartnerBadge />}
         </p>
-        <p className="mt-0.5 line-clamp-1 text-xs text-slate-400">
+        <p className="mt-0.5 break-words text-xs text-slate-400">
           {product.tagline}
         </p>
       </div>
