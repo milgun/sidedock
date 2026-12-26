@@ -78,7 +78,7 @@ export default async function HomePage() {
               icon="🚀"
               title="신규 런치"
               desc="메이커들이 새롭게 출시하거나 업데이트한 제품들"
-              href="/launches?period=week"
+              href="/launches?period=week&sort=latest"
               linkText="런치 전체 보기"
             />
             {newLaunches.length > 0 ? (
@@ -120,10 +120,10 @@ export default async function HomePage() {
           <section className="mt-14">
             <SectionHeader
               icon="🔥"
-              title="인기 런치"
-              desc="Boost · 댓글 기준 상위 제품들"
+              title="이번 주 인기 런치"
+              desc="최근 7일간 Boost · 댓글 · 리뷰 합계순 (버튼 숫자는 누적)"
               href="/launches?period=all"
-              linkText="전체 보기"
+              linkText="역대 인기 보기"
             />
             {hotLaunches.length > 0 ? (
               <ExpandableProductList
@@ -136,7 +136,7 @@ export default async function HomePage() {
             ) : (
               <EmptyState
                 icon="🔥"
-                message="아직 인기 런치 제품이 없습니다."
+                message="최근 7일간 활동이 있는 런치가 없습니다."
                 href="/submit"
                 linkText="런치에 참여하기 →"
               />

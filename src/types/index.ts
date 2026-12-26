@@ -173,6 +173,7 @@ export interface ProductWithMaker extends Product {
   has_upvoted?: boolean;
   has_saved?: boolean;
   is_partner?: boolean;
+  weekly_activity_count?: number;
 }
 
 // 상세 페이지용 (링크·팀·shoutouts 포함)

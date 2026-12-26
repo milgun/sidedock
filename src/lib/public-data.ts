@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { PUBLIC_CACHE_SECONDS, PUBLIC_CACHE_TAG } from "@/lib/cache";
+import { getWeeklyLaunchActivity, rankWeeklyLaunches, weeklyActivityWindow } from "@/lib/weekly-launch-ranking";
 import type { HomePromotion } from "@/types";
 
 // 로그인과 무관한 공개 데이터만 캐시한다. 사용자별 정보(업보트·좋아요 여부 등)는 각 페이지에서 따로 조회한다.
@@ -13,6 +14,32 @@ const DEVLOG_CARD_COLUMNS =
 
 const ABOUT_STATS_SECONDS = 60 * 60;
 const FEEDBACK_PAGE_SIZE = 1000;
+
+async function getWeeklyHotLaunches(supabase: ReturnType<typeof createPublicClient>) {
+  const { since, until } = weeklyActivityWindow(new Date());
+  const activity = await Promise.all(
+    (["upvotes", "comments", "reviews"] as const).map((table) =>
+      getWeeklyLaunchActivity(supabase, table, since, until),
+    ),
+  );
+  const ranking = rankWeeklyLaunches(activity.flat()).slice(0, 50);
+  if (ranking.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from("products")
+    .select(PRODUCT_CARD_COLUMNS)
+    .eq("source", "launch")
+    .eq("status", "published")
+    .in("id", ranking.map(({ productId }) => productId));
+  if (error) throw new Error(`Failed to load weekly hot launches: ${error.message}`);
+  if (!data) throw new Error("Failed to load weekly hot launches: no data was returned");
+
+  const products = new Map(data.map((product) => [product.id, product]));
+  return ranking.flatMap(({ productId, count }) => {
+    const product = products.get(productId);
+    return product ? [{ ...product, weekly_activity_count: count }] : [];
+  });
+}
 
 type FeedbackRow = {
   user_id: string;
@@ -119,14 +146,7 @@ export const getHomeData = unstable_cache(
         .eq("visibility", "public")
         .order("home_featured_at", { ascending: false })
         .limit(3),
-      supabase
-        .from("products")
-        .select(PRODUCT_CARD_COLUMNS)
-        .eq("source", "launch")
-        .eq("status", "published")
-        .order("upvote_count", { ascending: false })
-        .order("comment_count", { ascending: false })
-        .limit(50),
+      getWeeklyHotLaunches(supabase),
       supabase
         .from("products")
         .select(PRODUCT_CARD_COLUMNS)
@@ -165,13 +185,13 @@ export const getHomeData = unstable_cache(
       newLaunches: launches.data ?? [],
       devlogs: devlogs.data ?? [],
       homeDevlogs: homeDevlogs.data ?? [],
-      hot: hot.data ?? [],
+      hot,
       discovery: discovery.data ?? null,
       discoveryCopy,
       promotions: (promotions.data ?? []) as HomePromotion[],
     };
   },
-  ["home-data-v2"],
+  ["home-data-v3"],
   cacheOptions,
 );
 

@@ -274,6 +274,11 @@ function ListCard({
                 · {tag}
               </span>
             ))}
+          {product.weekly_activity_count !== undefined && (
+            <span className="text-xs font-semibold text-blue-500">
+              최근 7일 활동 {product.weekly_activity_count}
+            </span>
+          )}
         </div>
       </div>
 
