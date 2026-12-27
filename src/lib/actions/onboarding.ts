@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { resend, EMAIL_FROM } from "@/lib/resend";
+import { sendEmail } from "@/lib/emails/delivery";
 import { WelcomeEmail } from "@/lib/emails/welcome";
 import { revalidatePath } from "@/lib/cache";
 import { redirect } from "next/navigation";
@@ -62,12 +62,11 @@ export async function completeOnboarding(_prevState: unknown, formData: FormData
 
   // 환영 이메일 발송 (실패해도 온보딩은 완료 처리)
   if (user.email) {
-    await resend.emails.send({
-      from: EMAIL_FROM,
+    await sendEmail({
       to: user.email,
       subject: "Sidedock에 오신 것을 환영합니다!",
       html: WelcomeEmail({ username: displayName }),
-    }).catch((err: unknown) => console.error("[resend] welcome email failed:", err));
+    }, "welcome");
   }
 
   revalidatePath("/", "layout");

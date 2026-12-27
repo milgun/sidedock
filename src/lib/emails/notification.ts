@@ -1,6 +1,7 @@
-import { resend, EMAIL_FROM } from "@/lib/resend";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { NotificationPreferences } from "@/lib/actions/settings";
+import { sendEmail } from "./delivery";
+import { getEmailForPreference } from "./recipient";
 
 /** 사용자 입력이 HTML로 주입되는 것을 방지 */
 function escapeHtml(value: string): string {
@@ -189,34 +190,47 @@ function EngagementEmail({ type, actorName, productName, productHref, commentPre
 </html>`;
 }
 
-export async function sendNotificationEmail({ userId, type, actorName, productName, productHref, commentPreview }: {
+export async function sendNotificationEmail({ userId, type, actorName, productName, productHref, commentPreview, actorId, productId }: {
   userId: string;
   type: EngagementNotificationType;
   actorName: string;
   productName: string;
   productHref: string;
   commentPreview?: string;
+  actorId?: string;
+  productId?: string;
 }) {
   const preference = preferenceForType[type];
   if (!preference) return;
 
-  const admin = createAdminClient();
-  const [{ data: authUser }, { data: settings }] = await Promise.all([
-    admin.auth.admin.getUserById(userId),
-    admin.from("notification_preferences").select(preference).eq("user_id", userId).maybeSingle(),
-  ]);
-  const enabled = settings
-    ? (settings as Record<string, boolean>)[preference]
-    : defaultEmailPreferences[preference];
-  if (!enabled) return;
-  const email = authUser.user?.email;
+  const email = await getEmailForPreference(userId, preference, defaultEmailPreferences[preference]);
   if (!email) return;
 
+  if (type === "upvote") {
+    if (!actorId || !productId) {
+      console.error("[email] upvote rate limit identifiers missing");
+      return;
+    }
+    try {
+      const { data: claimed, error } = await createAdminClient().rpc("claim_upvote_email", {
+        p_actor_id: actorId,
+        p_product_id: productId,
+      });
+      if (error) {
+        console.error("[email] upvote rate limit failed", { code: error.code });
+        return;
+      }
+      if (!claimed) return;
+    } catch (error) {
+      console.error("[email] upvote rate limit failed", { error: error instanceof Error ? error.name : "unknown_error" });
+      return;
+    }
+  }
+
   const config = typeConfig[type];
-  await resend.emails.send({
-    from: EMAIL_FROM,
+  await sendEmail({
     to: email,
     subject: config.subject(productName),
     html: EngagementEmail({ type, actorName, productName, productHref, commentPreview }),
-  });
+  }, type);
 }

@@ -65,6 +65,8 @@ export async function toggleUpvote(
       await sendNotificationEmail({
         userId: product.maker_id,
         type: "upvote",
+        actorId: user.id,
+        productId,
         actorName: actorProfile?.display_name ?? actorProfile?.username ?? "누군가",
         productName: product.name,
         productHref: `/products/${productId}`,

@@ -114,6 +114,30 @@ src/
 
 ---
 
+## 이메일 발송 (Resend + Brevo)
+
+기본 발송은 Resend(무료: 하루 100통, 월 3,000통)입니다. Resend 일일·월간 한도 초과가 명확히 확인된 메일만 Brevo(무료: 하루 300통)로 보냅니다. Brevo 무료 플랜 메일에는 `Sent with Brevo` 표시가 붙습니다. 초당 요청 제한은 Resend에서 한 번 재시도합니다. 타임아웃 등 접수 여부가 불명확한 오류는 중복 발송을 피하기 위해 다시 보내지 않습니다. 발송 결과는 서버 로그의 `[email]`에서 확인하며, **접수 성공이 수신함 도착을 뜻하지는 않습니다.** 앱 자체의 발송 큐나 재처리는 없습니다.
+
+`/admin/email`에서 Brevo를 임시로 강제하거나 테스트 메일을 보낼 수 있습니다. 임시 전환은 다음 UTC 자정(한국 시간 오전 9시)에 해제됩니다.
+
+같은 사용자가 같은 제품에 업보트를 취소하고 다시 눌러도 업보트 이메일은 한 시간에 한 번만 **시도**합니다. 앱 내 알림은 영향을 받지 않습니다. 댓글·답글에는 이 제한이 적용되지 않습니다.
+
+### 적용 순서
+
+1. Supabase SQL Editor에서 `supabase/migrations_email_delivery.sql`을 실행합니다. 이전 버전을 실행했더라도 다시 실행하면 됩니다. 이 파일은 `supabase db push`에 자동 포함되지 않습니다.
+2. Brevo에서 발신 도메인을 인증하고 `EMAIL_FROM` 주소를 발신자로 등록합니다.
+3. Brevo **SMTP & API → API keys**에서 API 키(`xkeysib-`, SMTP 키 아님)를 만듭니다. 권한은 Restricted의 **Transactional email: All**이면 됩니다. 알 수 없는 IP 차단은 켜지 않습니다.
+4. 서버 환경변수 `BREVO_API_KEY`를 설정하고 배포합니다. 키가 없으면 Resend만 사용합니다.
+5. `/admin/email`의 **관리자에게 Brevo 테스트**로 실제 수신을 확인합니다.
+
+Brevo는 90일 동안 성공한 호출이 없는 API 키를 비활성화합니다. 앱은 메일을 보낼 때 서버 인스턴스마다 하루 한 번 통계를 조회해 키를 유지합니다. 로그에 `Brevo key check failed`가 있으면 키 상태와 권한을 확인하세요.
+
+두 서비스의 반송·차단 목록은 서로 공유되지 않습니다.
+
+참고: [Resend 한도](https://resend.com/docs/knowledge-base/account-quotas-and-limits), [Brevo 무료 플랜](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan), [Brevo API 키](https://help.brevo.com/hc/en-us/articles/209467485-Create-and-manage-your-API-keys)
+
+---
+
 ## 개발환경 셋업
 
 ### 사전 요구사항

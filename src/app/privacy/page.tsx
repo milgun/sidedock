@@ -5,8 +5,8 @@ export const metadata = {
   description: "Sidedock 개인정보처리방침",
 };
 
-const LAST_UPDATED = "2026년 5월 31일";
-const EFFECTIVE_DATE = "2026년 5월 31일";
+const LAST_UPDATED = "2026년 12월 27일";
+const EFFECTIVE_DATE = "2026년 12월 27일";
 
 export default function PrivacyPage() {
   return (
@@ -178,6 +178,8 @@ export default function PrivacyPage() {
                 {[
                   { vendor: "Supabase Inc.", task: "데이터베이스 및 인증 인프라 운영", country: "미국" },
                   { vendor: "Vercel Inc.", task: "웹 애플리케이션 호스팅", country: "미국" },
+                  { vendor: "Resend (Plus Five Five, Inc.)", task: "서비스 이메일 발송", country: "미국" },
+                  { vendor: "Brevo (Sendinblue SAS)", task: "서비스 이메일 발송 (Resend 한도 초과 시)", country: "프랑스 (EU)" },
                   { vendor: "Google LLC", task: "OAuth 인증 (Google 로그인)", country: "미국" },
                   { vendor: "Kakao Corp.", task: "OAuth 인증 (카카오 로그인)", country: "대한민국" },
                 ].map(({ vendor, task, country }) => (
