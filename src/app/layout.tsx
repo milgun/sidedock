@@ -71,6 +71,16 @@ const jsonLd = {
         "query-input": "required name=search_term_string",
       },
     },
+    {
+      "@type": "Service",
+      "@id": `${APP_URL}/#service`,
+      name: "Sidedock 제품 런칭·홍보",
+      serviceType: "프로덕트 발견 플랫폼",
+      url: APP_URL,
+      provider: { "@id": `${APP_URL}/#organization` },
+      areaServed: "KR",
+      offers: { "@type": "Offer", price: 0, priceCurrency: "KRW" },
+    },
   ],
 };
 

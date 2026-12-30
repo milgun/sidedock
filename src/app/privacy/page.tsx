@@ -3,6 +3,7 @@ import Link from "next/link";
 export const metadata = {
   title: "개인정보처리방침 | Sidedock",
   description: "Sidedock 개인정보처리방침",
+  alternates: { canonical: "/privacy" },
 };
 
 const LAST_UPDATED = "2026년 12월 27일";

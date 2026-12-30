@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getAboutStats } from "@/lib/public-data";
+import AboutFaq from "@/components/about/AboutFaq";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://sidedock.io";
 
@@ -390,6 +391,15 @@ export default async function AboutPage() {
               </div>
             </div>
           </div>
+        </section>
+
+        {/* ── FAQ ── */}
+        <section>
+          <SectionLabel>07 — FAQ</SectionLabel>
+          <h2 className="mb-4 text-xl font-black text-slate-900 dark:text-slate-100">
+            자주 묻는 질문
+          </h2>
+          <AboutFaq />
         </section>
 
         {/* ── CTA ── */}

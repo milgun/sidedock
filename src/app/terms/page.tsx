@@ -3,6 +3,7 @@ import Link from "next/link";
 export const metadata = {
   title: "이용약관 | Sidedock",
   description: "Sidedock 서비스 이용약관",
+  alternates: { canonical: "/terms" },
 };
 
 const LAST_UPDATED = "2026년 5월 31일";

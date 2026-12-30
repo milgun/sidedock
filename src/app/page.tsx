@@ -11,6 +11,12 @@ import type { DevlogPostWithAuthor } from "@/types";
 import { CATEGORY_COLORS, CATEGORY_LABELS, PartnerBadge } from "@/components/product/ProductCard";
 import { getHomeData, getActivePartneredProductIds } from "@/lib/public-data";
 import { getDiscoveryIntro } from "@/lib/discovery-copy";
+import type { Metadata } from "next";
+
+// layout에 두면 모든 하위 페이지가 상속받으므로 홈에서만 지정한다.
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   const user = await getUser();
