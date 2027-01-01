@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { countQualifyingFeedback, rankFeedbackRequests } from "../src/lib/feedback-requests.ts";
+import {
+  countQualifyingFeedback,
+  getListingStatus,
+  rankFeedbackRequests,
+} from "../src/lib/feedback-requests.ts";
 
 const long = "가".repeat(20);
 const event = (user_id: string, product_id: string, content = long, maker_id = "other") => ({
@@ -19,6 +23,52 @@ test("counts distinct products of others with long enough feedback", () => {
     event("u", "mine", long, "u"),
   ]);
   assert.equal(counts.get("u"), 1);
+});
+
+function fakeSupabase(tables: Record<string, { id: string }[]>) {
+  return {
+    from(table: string) {
+      let afterId = "";
+      const query = {
+        select: () => query,
+        eq: () => query,
+        gte: () => query,
+        is: () => query,
+        order: () => query,
+        limit: () => query,
+        gt: (_: string, id: string) => {
+          afterId = id;
+          return query;
+        },
+        then: (resolve: (result: unknown) => void) =>
+          resolve({ data: (tables[table] ?? []).filter((row) => row.id > afterId), error: null }),
+      };
+      return query;
+    },
+  } as unknown as Parameters<typeof getListingStatus>[0];
+}
+
+test("reports what is still missing before a saved question is listed", async () => {
+  const product = (id: string, status: string, day: number) => ({
+    id,
+    name: id,
+    status,
+    maker_id: "u",
+    launched_at: `2026-01-0${day}T00:00:00Z`,
+    feedback_question: "?",
+  });
+  const supabase = fakeSupabase({
+    comments: [{ id: "c1", ...event("u", "p1") }],
+    products: [product("old", "published", 1), product("new", "published", 2), product("draft", "pending_review", 3)],
+  });
+
+  assert.deepEqual(await getListingStatus(supabase, "u", "new"), {
+    remainingFeedback: 1,
+    isPublished: true,
+    newerProductName: null,
+  });
+  assert.equal((await getListingStatus(supabase, "u", "old")).newerProductName, "new");
+  assert.equal((await getListingStatus(supabase, "u", "draft")).isPublished, false);
 });
 
 test("lists one latest product per maker, least feedback first", () => {

@@ -110,6 +110,42 @@ export async function getRecentFeedback(supabase: SupabaseClient, userId?: strin
   return results.flat();
 }
 
+export type ListingStatus = {
+  remainingFeedback: number;
+  isPublished: boolean;
+  newerProductName: string | null;
+};
+
+// 질문을 저장한 메이커에게 목록에 올라가기까지 남은 조건을 알려준다.
+export async function getListingStatus(
+  supabase: SupabaseClient,
+  userId: string,
+  productId: string,
+): Promise<ListingStatus> {
+  const [events, { data, error }] = await Promise.all([
+    getRecentFeedback(supabase, userId),
+    supabase
+      .from("products")
+      .select("id, name, status, maker_id, launched_at, feedback_question")
+      .eq("maker_id", userId)
+      .eq("source", "launch"),
+  ]);
+  if (error) throw new Error(`Failed to load my products: ${error.message}`);
+
+  const products = data ?? [];
+  const isPublished = products.some((p) => p.id === productId && p.status === "published");
+  const [listed] = rankFeedbackRequests(
+    products.filter((p) => p.status === "published" && p.feedback_question),
+    [],
+  );
+
+  return {
+    remainingFeedback: Math.max(0, FEEDBACK_REQUIRED_COUNT - (countQualifyingFeedback(events).get(userId) ?? 0)),
+    isPublished,
+    newerProductName: isPublished && listed && listed.id !== productId ? listed.name : null,
+  };
+}
+
 export async function getFeedbackRequests(supabase: SupabaseClient) {
   const makerIds = [...countQualifyingFeedback(await getRecentFeedback(supabase))]
     .filter(([, count]) => count >= FEEDBACK_REQUIRED_COUNT)

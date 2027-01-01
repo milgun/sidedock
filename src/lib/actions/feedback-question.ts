@@ -2,12 +2,16 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "@/lib/cache";
-import { FEEDBACK_QUESTION_MAX_LENGTH } from "@/lib/feedback-requests";
+import {
+  getListingStatus,
+  FEEDBACK_QUESTION_MAX_LENGTH,
+  type ListingStatus,
+} from "@/lib/feedback-requests";
 
 export async function updateFeedbackQuestion(
   productId: string,
   question: string,
-): Promise<{ error?: string; question?: string | null }> {
+): Promise<{ error?: string; question?: string | null; listing?: ListingStatus }> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -35,5 +39,13 @@ export async function updateFeedbackQuestion(
   if (!data?.length) return { error: "이 제품의 질문을 수정할 수 없습니다." };
 
   revalidatePath(`/products/${productId}`);
-  return { question: value };
+  if (!value) return { question: value };
+
+  try {
+    return { question: value, listing: await getListingStatus(supabase, user.id, productId) };
+  } catch (e) {
+    // 질문은 이미 저장됐으므로 안내 조회 실패를 저장 실패로 알리지 않는다.
+    console.error("Failed to load listing status:", e);
+    return { question: value };
+  }
 }

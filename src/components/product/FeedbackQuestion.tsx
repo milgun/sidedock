@@ -1,8 +1,55 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { updateFeedbackQuestion } from "@/lib/actions/feedback-question";
-import { FEEDBACK_QUESTION_MAX_LENGTH } from "@/lib/feedback-requests";
+import {
+  FEEDBACK_MIN_LENGTH,
+  FEEDBACK_QUESTION_MAX_LENGTH,
+  FEEDBACK_WINDOW_DAYS,
+  type ListingStatus,
+} from "@/lib/feedback-requests";
+
+function ListingNotice({ remainingFeedback, isPublished, newerProductName }: ListingStatus) {
+  const isMissingCondition = remainingFeedback > 0 || !isPublished;
+
+  return (
+    <div
+      role="status"
+      className="mt-3 rounded-xl bg-white px-3 py-2.5 text-xs leading-relaxed text-slate-600 dark:bg-navy-800 dark:text-slate-300"
+    >
+      <p className="font-bold text-slate-800 dark:text-slate-100">
+        {isMissingCondition
+          ? "질문을 저장했어요. 아직 피드백 요청 목록에는 올라가지 않았어요."
+          : newerProductName
+            ? "질문을 저장했어요."
+            : "✅ 저장했어요. 피드백 요청 목록에 올라갔어요."}
+      </p>
+      {isMissingCondition && (
+        <ul className="mt-1">
+          {remainingFeedback > 0 && (
+            <li>
+              ⬜ 최근 {FEEDBACK_WINDOW_DAYS}일 기준, 다른 제품 <strong>{remainingFeedback}곳</strong>에{" "}
+              {FEEDBACK_MIN_LENGTH}자 이상 댓글이나 리뷰를 더 남겨주세요.
+            </li>
+          )}
+          {!isPublished && <li>⬜ 제품이 검토를 거쳐 게시되어야 해요.</li>}
+        </ul>
+      )}
+      {newerProductName && (
+        <p className="mt-1">
+          목록에는 메이커당 1개만 올라가며, 더 최근에 출시한 ‘{newerProductName}’이(가) 우선 표시돼요.
+        </p>
+      )}
+      <Link
+        href={remainingFeedback > 0 ? "/launches" : "/feedback"}
+        className="mt-1 inline-block font-semibold text-blue-600 hover:underline dark:text-blue-400"
+      >
+        {remainingFeedback > 0 ? "제품 둘러보기 →" : "피드백 요청 목록 보기 →"}
+      </Link>
+    </div>
+  );
+}
 
 export default function FeedbackQuestion({
   productId,
@@ -17,6 +64,7 @@ export default function FeedbackQuestion({
   const [draft, setDraft] = useState(initialQuestion ?? "");
   const [isEditing, setIsEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [listing, setListing] = useState<ListingStatus | null>(null);
   const [isPending, startTransition] = useTransition();
 
   if (!question && !isOwner) return null;
@@ -34,6 +82,7 @@ export default function FeedbackQuestion({
       }
       setQuestion(result.question ?? null);
       setDraft(result.question ?? "");
+      setListing(result.listing ?? null);
       setIsEditing(false);
     });
   };
@@ -101,6 +150,8 @@ export default function FeedbackQuestion({
           {question}
         </p>
       )}
+
+      {listing && !showForm && <ListingNotice {...listing} />}
     </div>
   );
 }
