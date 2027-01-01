@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { PUBLIC_CACHE_SECONDS, PUBLIC_CACHE_TAG } from "@/lib/cache";
 import { getWeeklyLaunchActivity, rankWeeklyLaunches, weeklyActivityWindow } from "@/lib/weekly-launch-ranking";
+import { getFeedbackRequests } from "@/lib/feedback-requests";
 import type { HomePromotion } from "@/types";
 
 // 로그인과 무관한 공개 데이터만 캐시한다. 사용자별 정보(업보트·좋아요 여부 등)는 각 페이지에서 따로 조회한다.
@@ -292,6 +293,12 @@ export const getProductMetadata = unstable_cache(
     return data;
   },
   ["product-metadata-v1"],
+  cacheOptions,
+);
+
+export const getFeedbackRequestList = unstable_cache(
+  async () => getFeedbackRequests(createPublicClient()),
+  ["feedback-requests-v1"],
   cacheOptions,
 );
 

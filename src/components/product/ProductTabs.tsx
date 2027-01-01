@@ -7,6 +7,8 @@ import Link from "next/link";
 import type { ProductTeamMember, ProductShoutout, Profile, Comment } from "@/types";
 import MediaGallery from "./MediaGallery";
 import CommentItem from "./CommentItem";
+import FeedbackQuestion from "./FeedbackQuestion";
+import { FEEDBACK_MIN_LENGTH, FEEDBACK_REQUIRED_COUNT } from "@/lib/feedback-requests";
 import { createReview } from "@/lib/actions/review";
 import { COMMENT_TOPICS, type CommentTopic } from "@/lib/comment-topics";
 
@@ -49,6 +51,7 @@ export interface ProductTabsProps {
   updates: { id: string; slug: string; title: string; content: string; created_at: string }[];
   userId: string | null;
   userHasReview: boolean;
+  feedbackQuestion: string | null;
 }
 
 // ── Avatar ─────────────────────────────────────────────────────────────────────
@@ -90,7 +93,15 @@ function Avatar({
 
 // ── Top-level Comment Form ─────────────────────────────────────────────────────
 
-function CommentTopForm({ productId }: { productId: string }) {
+function CommentTopForm({
+  productId,
+  hasQuestion,
+  showRequestHint,
+}: {
+  productId: string;
+  hasQuestion: boolean;
+  showRequestHint: boolean;
+}) {
   const formRef = useRef<HTMLFormElement>(null);
   const [isPending, startTransition] = useTransition();
   const [selectedHint, setSelectedHint] = useState<CommentTopic | null>(null);
@@ -152,17 +163,28 @@ function CommentTopForm({ productId }: { productId: string }) {
         name="content"
         aria-label="댓글 내용"
         aria-describedby={selectedHint !== null ? "comment-hint" : undefined}
-        placeholder="이 제품에 대한 생각을 공유해 주세요…"
+        placeholder={hasQuestion ? "메이커의 질문에 답해주셔도 좋아요…" : "이 제품에 대한 생각을 공유해 주세요…"}
         rows={3}
         required
         className="w-full resize-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 transition focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-navy-700 dark:bg-navy-800 dark:text-slate-100 dark:placeholder-slate-500"
       />
       {error && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
-      <div className="mt-2 flex justify-end">
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          {showRequestHint && (
+            <>
+              다른 제품 {FEEDBACK_REQUIRED_COUNT}곳에 {FEEDBACK_MIN_LENGTH}자 이상 남기면{" "}
+              <Link href="/feedback" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">
+                내 제품도 피드백 요청
+              </Link>
+              에 올릴 수 있어요.
+            </>
+          )}
+        </p>
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+          className="flex-shrink-0 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
         >
           {isPending ? "작성 중…" : "댓글 작성"}
         </button>
@@ -239,6 +261,7 @@ export default function ProductTabs({
   userId,
   userHasReview,
   isProductOwner,
+  feedbackQuestion,
 }: ProductTabsProps) {
   const [activeTab, setActiveTab] = useState<Tab>("overview");
 
@@ -341,15 +364,26 @@ export default function ProductTabs({
             </section>
           )}
 
-          <section>
+          <section id="feedback" className="scroll-mt-28">
             <h2 className="mb-5 text-lg font-bold text-slate-900 dark:text-slate-100">
               댓글{" "}
               <span className="ml-1 text-base font-normal text-slate-400">
                 {comments.length}
               </span>
             </h2>
+            {!isCurated && (
+              <FeedbackQuestion
+                productId={productId}
+                initialQuestion={feedbackQuestion}
+                isOwner={isProductOwner}
+              />
+            )}
             {userId ? (
-              <CommentTopForm productId={productId} />
+              <CommentTopForm
+                productId={productId}
+                hasQuestion={!isCurated && !!feedbackQuestion}
+                showRequestHint={!isCurated && !isProductOwner}
+              />
             ) : (
               <div className="mb-6 rounded-xl border border-dashed border-slate-200 py-5 text-center dark:border-navy-700">
                 <p className="text-sm text-slate-500 dark:text-slate-400">

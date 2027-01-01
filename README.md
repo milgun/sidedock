@@ -293,6 +293,8 @@ npm run dev
 오늘의 발견 호기심 문구를 사용하려면 배포 전에 `supabase/migrations_discovery_copy.sql`을 실행하세요. 관리자가 `/admin/discovery`에서 선정된 제품의 문구를 입력하거나 비워서 기존 소개로 되돌릴 수 있습니다.
 심사 대기열을 최종 요청 순서로 정렬하려면 애플리케이션 배포 전에 `supabase/migrations_review_requested_at.sql`을 실행하세요. 기존 대기 제품은 마지막 제출 알림 시각으로 복원하며, 알림이 없는 경우 생성 시각을 사용하므로 과거 순서는 정확하지 않을 수 있습니다. 이후 요청 및 재요청 시각은 DB에서 기록합니다.
 활동 뱃지 및 활동 점수(`/admin/activity`)를 사용하려면 배포 전에 `supabase/migrations_activity_score.sql`을 실행하세요. 기존 리뷰·댓글·Dev Log를 백필하며, 기존 사용자에게는 알림을 보내지 않습니다. 점수는 관리자만 볼 수 있고 사용자에게는 뱃지만 공개됩니다.
+회원이 스스로 관리자가 되지 못하게 막으려면 `supabase/migrations_protect_admin.sql`을 실행하세요. 관리자 지정은 SQL Editor에서 계속할 수 있습니다.
+메이커 질문과 `/feedback`(피드백 요청)을 사용하려면 배포 전에 `supabase/migrations_feedback_question.sql`을 실행하세요. 최근 30일 안에 타인의 런칭 제품 2곳에 20자 이상의 댓글(답글 제외)이나 리뷰를 남기고 질문을 적은 메이커의 최신 제품이 목록에 올라갑니다. 기준값은 `src/lib/feedback-requests.ts`에 있습니다.
 
 ### OAuth 설정 (Google / Kakao 로그인)
 
@@ -335,6 +337,7 @@ npx tsc --noEmit
 | `/products/[id]` | 제품 상세 (업보트, 댓글, 리뷰) | ✅ 완료 |
 | `/hot` | 인기 제품 랭킹 | ✅ 완료 |
 | `/launches` | 런칭 피드 | ✅ 완료 |
+| `/feedback` | 피드백 요청 목록 | ✅ 완료 |
 | `/devlog` | 개발 로그 커뮤니티 | ✅ 완료 |
 | `/devlog/new` | 개발 로그 작성 | ✅ 완료 |
 | `/devlog/[id]` | 개발 로그 상세 | ✅ 완료 |

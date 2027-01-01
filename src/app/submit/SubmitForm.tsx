@@ -2,6 +2,7 @@
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import { createProductDraft, updateProductDraft, submitProductForReview } from "@/lib/actions/product";
+import FeedbackQuestion from "@/components/product/FeedbackQuestion";
 import { createClient } from "@/lib/supabase/client";
 
 // ── Props ────────────────────────────────────────────────────────────────────
@@ -466,7 +467,7 @@ export default function SubmitForm({ username, editProduct }: SubmitFormProps) {
       <div className="flex flex-col gap-4 md:flex-row md:gap-8">
       {submitted && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/90 backdrop-blur-sm dark:bg-navy-950/90">
-          <div className="max-w-md rounded-3xl border border-green-100 bg-white p-10 text-center shadow-xl dark:border-green-500/20 dark:bg-navy-900">
+          <div className="max-h-full max-w-md overflow-y-auto rounded-3xl border border-green-100 bg-white p-10 text-center shadow-xl dark:border-green-500/20 dark:bg-navy-900">
             <div className="mb-4 text-5xl">{isEditMode ? "✏️" : "🚀"}</div>
             <h2 className="mb-2 text-2xl font-black text-slate-900 dark:text-slate-100">
               {isEditMode ? "수정 완료!" : "검토 요청 완료!"}
@@ -481,6 +482,9 @@ export default function SubmitForm({ username, editProduct }: SubmitFormProps) {
                 ? "순순 등록 제품 수정은 관리자의 재검토가 필요할 수 있습니다."
                 : "보통 2-3일 이내에 검토 후 승인 또는 반려 알림을 보내드립니다."}
             </p>
+            {!isEditMode && draftId && form.maker_type === "maker" && (
+              <FeedbackQuestion productId={draftId} initialQuestion={null} isOwner />
+            )}
             <a href={username ? `/profile/${username}` : "/"} className="inline-block rounded-xl bg-blue-600 px-8 py-3 text-sm font-semibold text-white transition hover:bg-blue-700">
               내 프로필에서 확인 →
             </a>

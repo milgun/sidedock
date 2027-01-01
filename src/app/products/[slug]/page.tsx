@@ -520,6 +520,7 @@ export default async function ProductDetailPage(props: {
         updates={updates}
         userId={userId}
         userHasReview={userHasReview}
+        feedbackQuestion={(product.feedback_question as string | null | undefined) ?? null}
       />
     </div>
   );

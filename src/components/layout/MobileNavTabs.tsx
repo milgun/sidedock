@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { label: "🚀 Launches", href: "/launches" },
   { label: "📝 Dev Log", href: "/devlog" },
+  { label: "🙋 피드백", href: "/feedback" },
   { label: "🔥 Hot", href: "/hot" },
   { label: "❓ Why", href: "/about" },
 ];
@@ -16,7 +17,7 @@ export default function MobileNavTabs() {
   const isActive = (href: string) => pathname.startsWith(href);
 
   return (
-    <div className="border-b border-slate-200 bg-white md:hidden dark:border-navy-800 dark:bg-navy-900">
+    <div className="border-b border-slate-200 bg-white lg:hidden dark:border-navy-800 dark:bg-navy-900">
       <div className="flex overflow-x-auto px-4 scrollbar-none">
         {TABS.map(({ label, href }) => (
           <Link
